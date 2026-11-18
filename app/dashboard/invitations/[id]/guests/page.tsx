@@ -62,6 +62,12 @@ const [shareTemplateFeedback, setShareTemplateFeedback] = useState("");
 const [rsvpFollowUpTemplateId, setRsvpFollowUpTemplateId] = useState<RsvpFollowUpTemplateId>("gentle-reminder");
 const [isSavingFollowUpTemplate, setIsSavingFollowUpTemplate] = useState(false);
 const [followUpTemplateFeedback, setFollowUpTemplateFeedback] = useState("");
+const [messageMode, setMessageMode] = useState<"invitation" | "follow-up">("invitation");
+
+function changeMessageMode(mode: "invitation" | "follow-up") {
+  setMessageMode(mode);
+  setCurrentPage(1);
+}
 
 const [guests, setGuests] = useState<Guest[]>([]);
 const importInputRef = useRef<HTMLInputElement>(null);
@@ -335,11 +341,13 @@ function getFollowUpMessage(guest: Guest) {
 }
 
 async function copyFollowUpMessage(guest: Guest) {
+  if (guest.rsvp_status !== "pending") return;
   await navigator.clipboard.writeText(getFollowUpMessage(guest));
   alert("Pesan follow-up RSVP berhasil disalin.");
 }
 
 function openFollowUpWhatsApp(guest: Guest) {
+  if (guest.rsvp_status !== "pending") return;
   window.open(
     `https://wa.me/?text=${encodeURIComponent(getFollowUpMessage(guest))}`,
     "_blank"
@@ -347,6 +355,7 @@ function openFollowUpWhatsApp(guest: Guest) {
 }
 
 async function chooseShareTemplate(templateId: ShareTemplateId) {
+  changeMessageMode("invitation");
   setShareTemplateId(templateId);
   setShareTemplateFeedback("");
 
@@ -375,6 +384,7 @@ async function chooseShareTemplate(templateId: ShareTemplateId) {
 }
 
 async function chooseRsvpFollowUpTemplate(templateId: RsvpFollowUpTemplateId) {
+  changeMessageMode("follow-up");
   setRsvpFollowUpTemplateId(templateId);
   setFollowUpTemplateFeedback("");
 
@@ -445,6 +455,7 @@ async function updateConfirmedGuest(guest: Guest, value: number) {
 }
 
 const filteredGuests = guests.filter((guest) =>
+  (messageMode === "invitation" || guest.rsvp_status === "pending") &&
   guest.guest_name
     .toLowerCase()
     .includes(searchKeyword.toLowerCase())
@@ -706,14 +717,26 @@ const { error } = await supabase
   </p>
 </div>
 </div>
-      {invitation && (
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-[#182235]">Tujuan pengiriman pesan</h2>
+        <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="Tujuan pengiriman pesan">
+          <button type="button" aria-pressed={messageMode === "invitation"} onClick={() => changeMessageMode("invitation")} className={`rounded-xl border px-5 py-3 text-sm font-bold transition ${messageMode === "invitation" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-blue-50"}`}>
+            Kirim Undangan
+          </button>
+          <button type="button" aria-pressed={messageMode === "follow-up"} onClick={() => changeMessageMode("follow-up")} className={`rounded-xl border px-5 py-3 text-sm font-bold transition ${messageMode === "follow-up" ? "border-amber-600 bg-amber-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-amber-50"}`}>
+            Follow-up RSVP ({pendingRSVP})
+          </button>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{messageMode === "follow-up" ? "Pilih gaya pengingat di bawah, lalu gunakan Kirim Follow-up via WhatsApp pada baris tamu. Hanya tamu yang belum RSVP ditampilkan." : "Pilih gaya undangan di bawah, lalu gunakan Kirim Undangan via WhatsApp pada baris tamu."}</p>
+      </section>
+      {invitation && messageMode === "invitation" && (
         <section className="overflow-hidden rounded-2xl border border-[#f1d7cc] bg-[#fffaf7] shadow-sm">
           <div className="border-b border-[#f1d7cc] px-6 py-5">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#e65d51]">Guest sharing</p>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-[#182235]">Pilih gaya pesan WhatsApp</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Pesan pilihan ini otomatis dipakai saat Anda menekan WhatsApp atau Copy message untuk setiap tamu.</p>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Pesan ini dipakai pada tombol Salin Pesan Undangan dan Kirim Undangan via WhatsApp.</p>
               </div>
               <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#182235] shadow-sm">
                 {isSavingShareTemplate ? "Menyimpan…" : shareTemplateFeedback || "Pilih satu gaya"}
@@ -752,7 +775,7 @@ const { error } = await supabase
           </div>
         </section>
       )}
-      {invitation && (
+      {invitation && messageMode === "follow-up" && (
         <section className="overflow-hidden rounded-2xl border border-amber-200 bg-[#fffdf8] shadow-sm">
           <div className="border-b border-amber-200 px-6 py-5">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-700">RSVP follow-up</p>
@@ -896,7 +919,7 @@ const { error } = await supabase
 </th>
 
 <th className="p-4 text-left text-gray-700 font-semibold">
-  Aksi
+  {messageMode === "follow-up" ? "Aksi Follow-up RSVP" : "Aksi Undangan"}
 </th>
 
             </tr>
@@ -915,7 +938,7 @@ colSpan={7}
 >
   {hasSearch
     ? "Tamu tidak ditemukan."
-    : "Belum ada tamu."}
+    : messageMode === "follow-up" ? "Tidak ada tamu yang belum RSVP." : "Belum ada tamu."}
 </td>
 
               </tr>
@@ -994,12 +1017,14 @@ onChange={(e) =>
   </select>
 </td>
 <td className="p-4">
-  <div className="flex gap-2">
+  <div className="flex flex-wrap gap-2">
+    {messageMode === "invitation" && (
+      <>
     <button
       onClick={() => copyShareMessage(guest)}
       className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700"
     >
-      Copy pesan
+      Salin Pesan Undangan
     </button>
     <button
       onClick={() => copyInvitationLink(guest)}
@@ -1012,21 +1037,23 @@ onChange={(e) =>
       onClick={() => openWhatsApp(guest)}
       className="rounded-lg bg-green-600 px-3 py-2 text-sm text-white hover:bg-green-700"
     >
-      WhatsApp
+      Kirim Undangan via WhatsApp
     </button>
-    {guest.rsvp_status === "pending" && (
+      </>
+    )}
+    {messageMode === "follow-up" && guest.rsvp_status === "pending" && (
       <>
         <button
           onClick={() => copyFollowUpMessage(guest)}
           className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-600"
         >
-          Copy follow-up
+          Salin Pesan Follow-up
         </button>
         <button
           onClick={() => openFollowUpWhatsApp(guest)}
           className="rounded-lg bg-[#1d7f50] px-3 py-2 text-sm font-semibold text-white hover:bg-[#176540]"
         >
-          Follow-up WA
+          Kirim Follow-up via WhatsApp
         </button>
       </>
     )}
