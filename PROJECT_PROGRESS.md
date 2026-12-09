@@ -280,3 +280,14 @@ Section yang digunakan:
 - Dashboard Guests now offers an AKSA `.xlsx` template download and bulk guest import for up to 500 rows at a time.
 - Import validates names and guest capacity, keeps WhatsApp numbers as text, skips duplicate guests, and reports skipped rows clearly.
 - Imported guests use the existing protected guest insert flow, so each receives the normal RSVP token and QR check-in token from Supabase.
+
+## 2026-12-09 — RSVP Concierge admin service
+- Implemented private responsive `/concierge` workspace with Owner/operator event assignments, revocable client approval and service end date, three AKSA follow-up templates, Excel import preview and export, personalized review queue, manual WhatsApp handoff, and audited attendance recording into existing guest RSVP data.
+- Added client approval screen `/dashboard/concierge-services` and staff/client navigation. Existing public invitations and guest links are preserved.
+- Added six RLS-enabled private tables and service-role-only write functions in `supabase/migrations/20261209_rsvp_concierge.sql`. Migration tested in isolated PostgreSQL and applied to the production `aksa-undangan` project on 2026-12-09 with user approval.
+- Added optional official WhatsApp API batch sending and signed status/reply webhook. Sending stays disabled until credentials, approved templates, webhook configuration and explicit server-side enable flag are set. No real messages sent during implementation.
+- Logic, UI workflow and isolated SQL tests cover event isolation, client consent, capacity, normalized-phone dedupe, duplicate send prevention, template review and opt-out. Production account/real WhatsApp end-to-end checks remain pending configuration.
+- Setup and operational limitations: `RSVP_CONCIERGE_SETUP.md`.
+- Verification: TypeScript, nine logic/API tests, UI recipient-review workflow, and isolated PostgreSQL migration/security tests pass. Desktop and 390px mobile code renders inspected using fictional fixture data.
+- Production schema verification: 6 Concierge tables, 6 with RLS enabled, 0 browser table grants, 0 browser execution grants for helper functions, 4 server helpers, 3 guest contact columns and 2 duplicate-prevention indexes. No public-schema table has RLS disabled. No guest messages sent or test data inserted in production.
+- Full production build remains unverified locally: both original and isolated-copy builds hit Windows sandbox EPERM writing generated `.next` directories. No success claim for production build or real WhatsApp API sending; commit/push, Vercel deployment and WhatsApp account configuration still required.

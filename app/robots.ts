@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/dashboard", "/preview", "/login", "/pricing"],
+        disallow: ["/dashboard", "/concierge", "/api/concierge", "/preview", "/login", "/pricing"],
       },
     ],
     sitemap: "https://aksadigitalstudio.com/sitemap.xml",

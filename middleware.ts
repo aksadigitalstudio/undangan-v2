@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const protectedPrefixes = ["/dashboard", "/preview"];
+const protectedPrefixes = ["/dashboard", "/preview", "/concierge"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -11,10 +11,11 @@ const mobileNavigation = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/invitations", label: "Invitations", icon: MailPlus },
   { href: "/dashboard/account", label: "Account", icon: KeyRound },
+  { href: "/dashboard/concierge-services", label: "Bantuan RSVP", icon: ClipboardList },
   { href: "/dashboard/orders", label: "Order briefs", icon: ClipboardList },
 ];
 
-export default function Navbar({ showOrders = false }: { showOrders?: boolean }) {
+export default function Navbar({ showOrders = false, showConcierge = false }: { showOrders?: boolean; showConcierge?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [email, setEmail] = useState("Admin");
@@ -51,6 +52,7 @@ export default function Navbar({ showOrders = false }: { showOrders?: boolean })
       </div>
 
       <div className="flex gap-2 overflow-x-auto border-t border-[#182235]/8 px-4 py-2.5 lg:hidden">
+        {showConcierge && <Link href="/concierge" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#182235] px-3.5 py-2 text-xs font-bold text-white"><ClipboardList size={14}/>RSVP Concierge</Link>}
         {visibleNavigation.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
